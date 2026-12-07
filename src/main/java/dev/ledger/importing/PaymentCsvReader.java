@@ -53,13 +53,15 @@ public final class PaymentCsvReader {
     }
 
     private BigDecimal amount(Cursor csv, String value) {
-        if (!DECIMAL.matcher(value).matches())
+        if (!DECIMAL.matcher(value).matches()) {
+            if (value.matches("[0-9]++[.,][0-9]{3,}+"))
+                throw csv.error("invalid_amount","amount","Допустимо не более двух знаков после запятой");
             throw csv.error("invalid_amount","amount","Нужно положительное число с точностью до двух знаков после запятой");
-        String significant = value;
+        }
         int start = 0;
-        while (start + 1 < significant.length() && significant.charAt(start) == '0'
-                && Character.isDigit(significant.charAt(start + 1))) start++;
-        significant = significant.substring(start);
+        while (start + 1 < value.length() && value.charAt(start) == '0'
+                && Character.isDigit(value.charAt(start + 1))) start++;
+        String significant = value.substring(start);
         if (significant.length() > 19) throw csv.error("invalid_amount","amount","Сумма превышает NUMERIC(18,2)");
         var decimal = new BigDecimal(significant.replace(',','.')).setScale(2);
         if (decimal.signum() <= 0 || decimal.compareTo(MAX) > 0)

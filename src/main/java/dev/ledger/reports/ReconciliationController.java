@@ -63,6 +63,7 @@ public class ReconciliationController {
         var result = reports.page(id,status,q,page,size);
         model.addAttribute("result",result);
         model.addAttribute("summary",result.summary());
+        model.addAttribute("createdLocal",result.summary().createdAt().atZoneSameInstant(java.time.ZoneId.of("Europe/Moscow")));
         model.addAttribute("status",status);
         model.addAttribute("q",q);
         model.addAttribute("statuses",Status.values());

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Новая сверка')}"></head>
+<body>
+<header th:replace="~{layout :: top}"></header>
+<main>
+<section class="intro"><div class="wrap intro-grid"><h1>Новая сверка</h1>
+<p>Загрузите реестры магазина и платёжного провайдера за один период.</p></div></section>
+<div class="wrap content">
+<section th:if="${problem != null}" class="notice" role="alert">
+<h2>Не удалось загрузить реестры</h2><p th:text="${problem.message}"></p>
+<p><span th:if="${problem.source}" th:text="${problem.source == 'store' ? 'Магазин' : 'Провайдер'}"></span>
+<span th:if="${problem.record}" th:text="| · Запись ${problem.record}|"></span>
+<code th:if="${problem.field}" th:text="| · ${problem.field}|"></code></p></section>
+<form method="post" action="/reports" enctype="multipart/form-data" id="upload">
+<div class="files">
+<div class="file-card"><label for="store">Реестр магазина</label><p>Платежи по данным магазина</p>
+<input id="store" name="store" type="file" accept=".csv,text/csv" required><a href="/samples/store.csv" download>Скачать пример магазина ↓</a></div>
+<div class="file-card"><label for="provider">Реестр провайдера</label><p>Платежи по данным провайдера</p>
+<input id="provider" name="provider" type="file" accept=".csv,text/csv" required><a href="/samples/provider.csv" download>Скачать пример провайдера ↓</a></div></div>
+<div class="upload-actions"><p>CSV в UTF-8 · До 5 МиБ и 20 000 записей на файл</p><button class="button black">Сверить платежи <span aria-hidden="true">→</span></button></div>
+</form>
+<details class="format"><summary>Формат реестра</summary><p>Первая строка содержит заголовки в указанном порядке. Разделитель — точка с запятой. Для платежа укажите положительную сумму в рублях с точностью до копейки.</p><pre>payment_id;order_id;amount;currency
+P-101;A-101;1000,00;RUB</pre></details>
+</div></main></body>
+</html>

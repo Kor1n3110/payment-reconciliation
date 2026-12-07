@@ -131,8 +131,24 @@ class ReconciliationIntegrationTest {
         assertThat(read("/api/reports/"+id).at("/summary/difference").asText()).isEqualTo("-2490.00");
     }
 
+    @Test void oneSidedPaymentsExplainTheNetDifference() throws Exception {
+        String id = upload("s",header+"p;a;30;RUB",header+"q;a;20;RUB");
+        JsonNode report = read("/api/reports/"+id);
+        assertThat(report.at("/summary/problems").intValue()).isEqualTo(2);
+        assertThat(report.at("/summary/difference").textValue()).isEqualTo("10.00");
+    }
+
+    @Test void pagesDistinguishEmptyMatchedAndFilteredReports() throws Exception {
+        String empty = upload("s",header,header);
+        String matched = upload("s",store,store);
+        mvc.perform(get("/reports/"+empty)).andExpect(content().string(org.hamcrest.Matchers.containsString("В реестрах нет платежей")));
+        mvc.perform(get("/reports/"+matched)).andExpect(content().string(org.hamcrest.Matchers.containsString("Все платежи совпали")));
+        mvc.perform(get("/reports/"+matched+"?q=absent")).andExpect(content().string(org.hamcrest.Matchers.containsString("По запросу ничего не найдено")));
+    }
+
     @Test void requestErrors() throws Exception {
         String url = "/api/reports/"+upload("s",header,header);
+        mvc.perform(post("/api/reports")).andExpect(status().isBadRequest());
         mvc.perform(get(url+"?status=oops")).andExpect(status().isBadRequest());
         mvc.perform(get(url+"?page=zero")).andExpect(status().isBadRequest());
         mvc.perform(get(url+"/items/1")).andExpect(status().isNotFound());

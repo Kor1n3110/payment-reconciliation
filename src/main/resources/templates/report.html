@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Отчёт о сверке')}"></head>
+<body>
+<header th:replace="~{layout :: top}"></header>
+<main>
+<section class="intro"><div class="wrap intro-grid">
+<div><h1>Отчёт о сверке</h1><p class="meta">Создан <time th:text="${#temporals.format(createdLocal, 'dd.MM.yyyy HH:mm')}"></time> МСК</p></div>
+<div class="registers"><div><span>Магазин</span><strong th:text="${summary.storeFilename}"></strong></div><div><span>Провайдер</span><strong th:text="${summary.providerFilename}"></strong></div></div>
+</div></section>
+<div class="wrap content">
+<section class="metrics" aria-label="Итоги по всем платежам">
+<div><h2>Итого у магазина</h2><p th:text="|${money.value(summary.storeTotal)} ₽|"></p></div>
+<div><h2>Итого у провайдера</h2><p th:text="|${money.value(summary.providerTotal)} ₽|"></p></div>
+<div><h2>Общая разница</h2><p th:text="|${money.signed(summary.difference)} ₽|"></p></div>
+<div><h2>Требуют проверки</h2><p><i th:if="${summary.problems > 0}" class="dot" aria-hidden="true"></i><span th:text="${summary.problems}"></span></p></div>
+</section>
+<section class="payments"><div class="section-title"><h2>Платежи</h2><span th:text="|Всего: ${summary.itemCount}|"></span></div>
+<form th:if="${summary.itemCount > 0}" class="filters" method="get" th:action="@{/reports/{id}(id=${summary.id})}">
+<label>Поиск<input type="search" name="q" placeholder="ID платежа или заказа" th:value="${q}"></label>
+<label>Статус<select name="status"><option value="">Все статусы</option>
+<option th:each="s : ${statuses}" th:value="${s.name()}" th:selected="${s.name()==status}" th:text="${s.label}"></option></select></label>
+<input type="hidden" name="size" th:value="${result.size}"><button class="button light">Применить</button>
+<a th:if="${q != '' or status != ''}" th:href="@{/reports/{id}(id=${summary.id})}">Сбросить</a></form>
+<p class="state" th:if="${summary.itemCount == 0}">В реестрах нет платежей</p>
+<p class="state" th:if="${summary.itemCount > 0 and result.filteredCount == 0}">По запросу ничего не найдено</p>
+<p class="state" th:if="${summary.itemCount > 0 and summary.problems == 0 and result.filteredCount > 0}">Все платежи совпали</p>
+<div th:if="${result.filteredCount > 0}" class="table-wrap">
+<table><thead><tr><th>Платёж / заказ</th><th>Статус сверки</th><th class="num">Магазин, ₽</th><th class="num">Провайдер, ₽</th><th class="num">Разница, ₽</th><th><span class="sr">Детали</span></th></tr></thead>
+<tbody><tr th:each="line : ${result.items}">
+<td><a class="row-link" th:id="|payment-${line.number}|" th:href="@{/reports/{id}(id=${summary.id},q=${q},status=${status},page=${result.page},size=${result.size},item=${line.number})}" th:text="${line.paymentId}"></a><small th:text="${line.orderId}"></small></td>
+<td><span class="tag" th:text="${line.status.label}"></span></td><td class="num" th:text="${money.value(line.store)}"></td>
+<td class="num" th:text="${money.value(line.provider)}"></td><td class="num diff" th:text="${money.signed(line.difference)}"></td><td aria-hidden="true"><span class="arrow"></span></td>
+</tr></tbody></table></div>
+<nav class="pager" th:if="${result.filteredCount > 0}" aria-label="Страницы">
+<span th:text="|Страница ${result.page} из ${result.pages}|"></span>
+<a th:if="${result.page > 1}" th:href="@{/reports/{id}(id=${summary.id},q=${q},status=${status},page=${result.page - 1},size=${result.size})}">← Назад</a>
+<a th:if="${result.page < result.pages}" th:href="@{/reports/{id}(id=${summary.id},q=${q},status=${status},page=${result.page + 1},size=${result.size})}">Далее →</a>
+</nav></section></div></main>
+<dialog th:if="${detail != null}" open class="detail" aria-labelledby="detail-title">
+<div class="detail-head"><span>Детали платежа</span>
+<a class="close" th:href="@{/reports/{id}(id=${summary.id},q=${q},status=${status},page=${result.page},size=${result.size})} + '#payment-' + ${detail.item.number}" autofocus aria-label="Закрыть детали">×</a></div>
+<h2 id="detail-title" th:text="${detail.item.paymentId}"></h2><span class="tag" th:text="${detail.item.status.label}"></span>
+<div class="detail-total"><span>Разница</span><strong th:text="|${money.signed(detail.item.difference)} ₽|"></strong></div>
+<h3>Исходные записи</h3>
+<section class="source" th:each="r : ${detail.rows}">
+<h4 th:text="${r.source == 'store' ? 'Магазин' : 'Провайдер'}"></h4>
+<p class="meta"><span th:text="${r.source == 'store' ? summary.storeFilename : summary.providerFilename}"></span> · Запись <span th:text="${r.record}"></span></p>
+<dl><dt>payment_id</dt><dd th:text="${r.raw.paymentId}"></dd><dt>order_id</dt><dd th:text="${r.raw.orderId}"></dd><dt>amount</dt><dd th:text="${r.raw.amount}"></dd><dt>currency</dt><dd th:text="${r.raw.currency}"></dd></dl>
+</section></dialog></body>
+</html>

@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Ошибка запроса')}"></head>
+<body>
+<header th:replace="~{layout :: top}"></header>
+<main class="wrap content"><h1 th:text="${problem.message}"></h1><p><a href="/">К загрузке реестров</a></p></main></body>
+</html>

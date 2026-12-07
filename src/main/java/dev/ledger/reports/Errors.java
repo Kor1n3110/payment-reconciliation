@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.apache.tomcat.util.http.fileupload.impl.FileSizeLimitExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
@@ -23,7 +25,15 @@ public class Errors {
     }
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     Object size(HttpServletRequest request,MaxUploadSizeExceededException e) {
-        return render(request,413,new Problem("file_too_large",null,null,null,"Каждый файл должен быть не больше 5 МиБ"));
+        String source = null;
+        for (Throwable cause=e; cause!=null; cause=cause.getCause()) {
+            if (cause instanceof FileSizeLimitExceededException limit) source=limit.getFieldName();
+        }
+        return render(request,413,new Problem("file_too_large",source,null,null,"Каждый файл должен быть не больше 5 МиБ"));
+    }
+    @ExceptionHandler(MultipartException.class)
+    Object malformedMultipart(HttpServletRequest request) {
+        return render(request,400,new Problem("invalid_upload",null,null,null,"Передайте два файла в форме загрузки"));
     }
     @ExceptionHandler(MissingServletRequestPartException.class)
     Object missing(MissingServletRequestPartException e,HttpServletRequest request) {

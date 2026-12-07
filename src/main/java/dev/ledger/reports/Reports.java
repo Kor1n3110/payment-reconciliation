@@ -18,7 +18,7 @@ public class Reports {
     public record Summary(UUID id,String storeFilename,String providerFilename,String storeHash,String providerHash,
             String rulesVersion,OffsetDateTime createdAt,BigDecimal storeTotal,BigDecimal providerTotal,
             BigDecimal difference,int itemCount,int problems) {}
-    public record Line(int number,String paymentId,Status status,BigDecimal store,BigDecimal provider,BigDecimal difference) {}
+    public record Line(int number,String paymentId,String orderId,Status status,BigDecimal store,BigDecimal provider,BigDecimal difference) {}
     public record Fields(String paymentId,String orderId,String amount,String currency) {}
     public record SourceRow(String source,int record,Fields raw,Fields normalized) {}
     public record Detail(Line item,List<SourceRow> rows) {}
@@ -43,8 +43,13 @@ public class Reports {
         },id));
     }
 
+    private static final String LINE_FIELDS = """
+            select i.*, (select s.order_id from source_rows s where s.report_id=i.report_id and s.item_no=i.item_no
+                         order by s.source desc,s.record_no limit 1) as first_order
+            """;
+
     private Line line(ResultSet rs,int n) throws SQLException {
-        return new Line(rs.getInt("item_no"),rs.getString("payment_id"),Status.valueOf(rs.getString("status")),
+        return new Line(rs.getInt("item_no"),rs.getString("payment_id"),rs.getString("first_order"),Status.valueOf(rs.getString("status")),
                 rs.getBigDecimal("store_total"),rs.getBigDecimal("provider_total"),rs.getBigDecimal("difference"));
     }
 
@@ -75,12 +80,12 @@ public class Reports {
         if (page > pages) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Страница вне диапазона");
         args.add(size);
         args.add((page-1)*size);
-        return new Page(summary,db.query("select i.*"+where+" order by i.item_no limit ? offset ?",this::line,args.toArray()),
+        return new Page(summary,db.query(LINE_FIELDS+where+" order by i.item_no limit ? offset ?",this::line,args.toArray()),
                 count,page,size,pages);
     }
 
     public Detail detail(UUID id,int number) {
-        Line item = require(db.query("select * from reconciliation_items where report_id=? and item_no=?",
+        Line item = require(db.query(LINE_FIELDS+" from reconciliation_items i where i.report_id=? and i.item_no=?",
                 this::line,id,number));
         var rows = db.query("""
                 select * from source_rows where report_id=? and item_no=?
